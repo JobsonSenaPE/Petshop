@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petshop - Sistema de Gerenciamento</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+  background: linear-gradient(135deg, #f0fdf4 0%, #e8f5e9 100%);
+  color: #2c3e50;
+  line-height: 1.6;
+  background-attachment: fixed;
+}
+body::before {
+  content: "🐕 🐈 🐦 🐇 🐾 🐕 🐈 🐦 🐇 🐾 🐕 🐈 🐦 🐇 🐾";
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  font-size: 120px;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: -1;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  line-height: 1.5;
+}
+
+header {
+  background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+  color: white;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+nav {
+  background: white;
+  padding: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; }
+nav button {
+  background: none;
+  border: none;
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  font-size: 1rem;
+  color: #2c7d2c;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+nav button:hover { background: rgba(102, 187, 106, 0.1); color: #1b5e20; }
+nav button.active {
+  background: rgba(102, 187, 106, 0.2);
+  color: #1b5e20;
+  border-bottom-color: #2c7d2c;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+.section { display: none; animation: fadeIn 0.5s ease-in; }
+.section.active { display: block; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  border-left: 4px solid #66bb6a;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+
+form {
+  background: white;
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  max-width: 500px;
+  margin: 1rem auto;
+}
+form h2 { color: #2c7d2c; margin-bottom: 1.5rem; text-align: center; }
+
+.form-group { margin-bottom: 1.5rem; }
+label { display: block; margin-bottom: 0.5rem; color: #2c3e50; font-weight: 600; }
+input, select, textarea {
+  width: 100%;
+  padding: 0.8rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #66bb6a;
+  background-color: #f9fdf9;
+}
+
+button {
+  background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+  color: white;
+  padding: 0.8rem 2rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  width: 100%;
+}
+button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 187, 106, 0.3); }
+
+.alert {
+  padding: 1rem;
+  margin: 1rem 0;
+  border-radius: 8px;
+  border-left: 4px solid;
+}
+.alert-success { background: #e8f5e9; color: #2e7d32; border-color: #66bb6a; }
+.alert-info { background: #e1f5fe; color: #01579b; border-color: #0288d1; }
+.alert-warning { background: #fff8e1; color: #f57f17; border-color: #fbc02d; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+}
+.stat-box {
+  background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+  color: white;
+  padding: 2rem;
+  border-radius: 12px;
+  text-align: center;
+}
+.stat-number { font-size: 2.5rem; font-weight: bold; }
+
+.pet-item, .appointment-item {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 10px;
+  margin: 1rem 0;
+  border-left: 4px solid #66bb6a;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pet-icon { font-size: 2.5rem; margin-right: 1rem; }
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+}
+.gallery-item {
+  background: linear-gradient(135deg, #f0fdf4 0%, #e0f2f1 100%);
+  border-radius: 10px;
+  padding: 2rem;
+  text-align: center;
+  font-size: 4rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.gallery-item:hover { transform: scale(1.1); }
+
+.btn-danger {
+  background: #ef5350;
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  width: auto;
+}
+.btn-danger:hover { background: #e53935; }
+
+.btn-small {
+  background: #66bb6a;
+  padding: 0.5rem 1rem;
+  width: auto;
+  margin: 0.5rem;
+}
+
+footer {
+  background: #2c7d2c;
+  color: white;
+  text-align: center;
+  padding: 2rem;
+  margin-top: 3rem;
+}
+
+.hidden { display: none; }
+.mt-2 { margin-top: 2rem; }
+.text-center { text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐾 Petshop 🐾</h1>
+  <p>O Melhor Cuidado para Seus Animais de Estimação</p>
+</header>
+
+<nav>
+  <ul>
+    <li><button class="nav-btn" data-section="login">Acesso</button></li>
+    <li><button class="nav-btn hidden" data-section="dashboard">Dashboard</button></li>
+    <li><button class="nav-btn hidden" data-section="meus-pets">Meus Pets</button></li>
+    <li><button class="nav-btn hidden" data-section="agendar">Agendar</button></li>
+    <li><button class="nav-btn hidden" data-section="historico">Histórico</button></li>
+    <li><button class="nav-btn hidden" data-section="galeria">Galeria</button></li>
+    <li><button class="nav-btn hidden" data-section="calculadora">Calculadora</button></li>
+    <li><button class="nav-btn hidden" data-section="contato">Contato</button></li>
+    <li><button class="nav-btn hidden" id="logout-btn" data-section="logout">Sair</button></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<!-- LOGIN -->
+<section id="login" class="section active">
+  <form id="loginForm">
+    <h2>🔓 Acesso ao Sistema</h2>
+    <div class="alert alert-info">Demonstração: Use qualquer email/senha para acessar</div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="seu@email.com" required>
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" required>
+    </div>
+    <button type="submit">Entrar</button>
+    <p style="text-align: center; margin-top: 1rem; color: #666;">
+      Quer testar? Use: demo@petshop.com / senha123
+    </p>
+  </form>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">📊 Dashboard</h2>
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-number" id="stat-pets">3</div>
+      <div>Meus Pets</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="stat-agendamentos">2</div>
+      <div>Agendamentos</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number">15+</div>
+      <div>Anos de Experiência</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number">500+</div>
+      <div>Clientes Satisfeitos</div>
+    </div>
+  </div>
+  
+  <div class="card mt-2">
+    <h3>✨ Bem-vindo ao Petshop!</h3>
+    <p>Aqui você pode gerenciar seus pets, agendar serviços e acompanhar seu histórico de atendimentos.</p>
+    <p style="margin-top: 1rem; color: #666;"><strong>Serviços Disponíveis:</strong></p>
+    <ul style="margin-left: 1.5rem;">
+      <li>🛁 Banho e Tosa - R$ 80</li>
+      <li>✂️ Apenas Tosa - R$ 50</li>
+      <li>🛁 Apenas Banho - R$ 50</li>
+      <li>💅 Higiene Estética - R$ 50</li>
+      <li>💇 Corte Especial - R$ 120</li>
+      <li>💊 Consulta Veterinária - R$ 100</li>
+      <li>🏨 Hospedagem - R$ 60/dia</li>
+      <li>🎾 Adestramento - R$ 150</li>
+    </ul>
+  </div>
+</section>
+
+<!-- MEUS PETS -->
+<section id="meus-pets" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">🐾 Meus Pets</h2>
+  
+  <div id="petsList"></div>
+  
+  <div class="card mt-2">
+    <h3>➕ Adicionar Novo Pet</h3>
+    <form id="addPetForm">
+      <div class="form-group">
+        <label>Nome do Pet</label>
+        <input type="text" id="petName" placeholder="Ex: Max, Bella" required>
+      </div>
+      <div class="form-group">
+        <label>Espécie</label>
+        <select id="petSpecies" required>
+          <option>Cão</option>
+          <option>Gato</option>
+          <option>Pássaro</option>
+          <option>Coelho</option>
+          <option>Outro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Raça</label>
+        <input type="text" id="petBreed" placeholder="Ex: Poodle, Siamês" required>
+      </div>
+      <div class="form-group">
+        <label>Idade (anos)</label>
+        <input type="number" id="petAge" min="0" placeholder="Ex: 3" required>
+      </div>
+      <button type="submit">Adicionar Pet</button>
+    </form>
+  </div>
+</section>
+
+<!-- AGENDAR -->
+<section id="agendar" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">📅 Agendar Serviço</h2>
+  
+  <form id="appointmentForm">
+    <div class="form-group">
+      <label>Pet</label>
+      <select id="appointmentPet" required>
+        <option>Selecione um pet</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Serviço</label>
+      <select id="appointmentService" required>
+        <option>Selecione um serviço</option>
+        <option value="80">🛁 Banho e Tosa - R$ 80</option>
+        <option value="50">✂️ Apenas Tosa - R$ 50</option>
+        <option value="50">🛁 Apenas Banho - R$ 50</option>
+        <option value="50">💅 Higiene Estética - R$ 50</option>
+        <option value="120">💇 Corte Especial - R$ 120</option>
+        <option value="100">💊 Consulta Veterinária - R$ 100</option>
+        <option value="60">🏨 Hospedagem - R$ 60/dia</option>
+        <option value="150">🎾 Adestramento - R$ 150</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Data</label>
+      <input type="date" id="appointmentDate" required>
+    </div>
+    <div class="form-group">
+      <label>Horário</label>
+      <select id="appointmentTime" required>
+        <option>09:00</option>
+        <option>10:00</option>
+        <option>11:00</option>
+        <option>14:00</option>
+        <option>15:00</option>
+        <option>16:00</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Observações</label>
+      <textarea id="appointmentNotes" placeholder="Alguma observação especial?" rows="3"></textarea>
+    </div>
+    <button type="submit">Confirmar Agendamento</button>
+  </form>
+  <div id="appointmentMsg"></div>
+</section>
+
+<!-- HISTÓRICO -->
+<section id="historico" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">📜 Histórico de Agendamentos</h2>
+  <div id="appointmentsList"></div>
+</section>
+
+<!-- GALERIA -->
+<section id="galeria" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">🐾 Galeria de Animais</h2>
+  <div class="gallery">
+    <div class="gallery-item">🐕</div>
+    <div class="gallery-item">😺</div>
+    <div class="gallery-item">🦜</div>
+    <div class="gallery-item">🐇</div>
+    <div class="gallery-item">🐠</div>
+    <div class="gallery-item">🦎</div>
+    <div class="gallery-item">🐕‍🦺</div>
+    <div class="gallery-item">🐈‍⬛</div>
+  </div>
+  <div class="card mt-2">
+    <h3>🏆 Cuidados Essenciais</h3>
+    <p><strong>Higiene:</strong> Banhe seu pet regularmente com produtos apropriados.</p>
+    <p><strong>Alimentação:</strong> Forneça uma dieta balanceada e apropriada para sua espécie.</p>
+    <p><strong>Exercício:</strong> Garantir atividade física diária.</p>
+    <p><strong>Veterinário:</strong> Visite regularmente para check-ups.</p>
+  </div>
+</section>
+
+<!-- CALCULADORA -->
+<section id="calculadora" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">🧮 Calculadora de Orçamento</h2>
+  <div class="card" style="max-width: 500px; margin: auto;">
+    <h3>Simular Orçamento</h3>
+    <div class="form-group">
+      <label>Selecione Serviço:</label>
+      <select id="calcService" onchange="updateBudget()" required>
+        <option value="0">Selecione um serviço...</option>
+        <option value="80">Banho e Tosa - R$ 80</option>
+        <option value="50">Apenas Tosa - R$ 50</option>
+        <option value="50">Apenas Banho - R$ 50</option>
+        <option value="50">Higiene Estética - R$ 50</option>
+        <option value="120">Corte Especial - R$ 120</option>
+        <option value="100">Consulta Veterinária - R$ 100</option>
+        <option value="60">Hospedagem - R$ 60/dia</option>
+        <option value="150">Adestramento - R$ 150</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Quantidade de Dias (para hospedagem):</label>
+      <input type="number" id="calcDays" min="1" value="1" onchange="updateBudget()">
+    </div>
+    <div style="background: #e8f5e9; padding: 1.5rem; border-radius: 8px; text-align: center; margin: 1rem 0;">
+      <p style="color: #666; font-size: 0.9rem;">Valor Total:</p>
+      <p style="font-size: 2rem; color: #2c7d2c; font-weight: bold;" id="budgetTotal">R$ 0,00</p>
+    </div>
+  </div>
+</section>
+
+<!-- CONTATO -->
+<section id="contato" class="section">
+  <h2 style="color: #2c7d2c; margin-bottom: 2rem;">📞 Contato</h2>
+  
+  <form id="contactForm">
+    <div class="form-group">
+      <label>Nome</label>
+      <input type="text" placeholder="Seu nome" required>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" placeholder="seu@email.com" required>
+    </div>
+    <div class="form-group">
+      <label>Assunto</label>
+      <input type="text" placeholder="Assunto da mensagem" required>
+    </div>
+    <div class="form-group">
+      <label>Mensagem</label>
+      <textarea placeholder="Sua mensagem" rows="5" required></textarea>
+    </div>
+    <button type="submit">Enviar Mensagem</button>
+  </form>
+  <div id="contactMsg"></div>
+  
+  <div class="card mt-2">
+    <h3>📍 Informações de Contato</h3>
+    <p><strong>Telefone:</strong> (11) 9999-9999</p>
+    <p><strong>Email:</strong> contato@petshop.com</p>
+    <p><strong>Endereço:</strong> Rua dos Animais, 123 - São Paulo, SP</p>
+    <p><strong>Horário:</strong> Seg-Sáb: 09:00 - 18:00 | Dom: 10:00 - 16:00</p>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>&copy; 2024 Petshop - Todos os direitos reservados.</p>
+  <p>Desenvolvido com ❤️ para seus animais</p>
+</footer>
+
+<script>
+// Estado da aplicação
+let currentUser = null;
+let pets = [];
+let appointments = [];
+
+// Dados de exemplo pré-carregados
+const examplePets = [
+  { id: 1, name: 'Max', species: 'Cão', breed: 'Poodle', age: 3, icon: '🐕' },
+  { id: 2, name: 'Bella', species: 'Gato', breed: 'Siamês', age: 2, icon: '😺' },
+  { id: 3, name: 'Tweety', species: 'Pássaro', breed: 'Canário', age: 1, icon: '🦜' }
+];
+
+const exampleAppointments = [
+  { id: 1, petName: 'Max', service: 'Banho e Tosa', date: '2024-02-10', time: '14:00', status: 'Confirmado' },
+  { id: 2, petName: 'Bella', service: 'Higiene Estética', date: '2024-02-15', time: '10:00', status: 'Confirmado' }
+];
+
+// LOGIN
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  currentUser = { email, name: email.split('@')[0] };
+  pets = [...examplePets];
+  appointments = [...exampleAppointments];
+  
+  showLoginSuccess();
+  loadDashboard();
+});
+
+function showLoginSuccess() {
+  document.getElementById('login').classList.remove('active');
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('hidden'));
+  document.querySelector('[data-section="login"]').classList.add('hidden');
+  document.querySelector('[data-section="dashboard"]').classList.remove('hidden');
+  document.querySelector('[data-section="dashboard"]').click();
+}
+
+// LOGOUT
+document.getElementById('logout-btn').addEventListener('click', function() {
+  currentUser = null;
+  pets = [];
+  appointments = [];
+  location.reload();
+});
+
+// NAVEGAÇÃO
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    if (this.id === 'logout-btn') return;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    this.classList.add('active');
+    const sectionId = this.getAttribute('data-section');
+    document.getElementById(sectionId).classList.add('active');
+    
+    if (sectionId === 'meus-pets') loadPetsList();
+    if (sectionId === 'agendar') loadPetOptions();
+    if (sectionId === 'historico') loadAppointmentsList();
+  });
+});
+
+// DASHBOARD
+function loadDashboard() {
+  document.getElementById('stat-pets').textContent = pets.length;
+  document.getElementById('stat-agendamentos').textContent = appointments.length;
+}
+
+// PETS
+function loadPetsList() {
+  const list = document.getElementById('petsList');
+  list.innerHTML = '';
+  pets.forEach(pet => {
+    const petEl = document.createElement('div');
+    petEl.className = 'pet-item';
+    petEl.innerHTML = `
+      <div>
+        <span class="pet-icon">${pet.icon}</span>
+        <div>
+          <strong>${pet.name}</strong><br>
+          ${pet.species} - ${pet.breed} (${pet.age} anos)
+        </div>
+      </div>
+      <button class="btn-danger" onclick="deletePet(${pet.id})">Remover</button>
+    `;
+    list.appendChild(petEl);
+  });
+}
+
+function deletePet(id) {
+  if (confirm('Deseja remover este pet?')) {
+    pets = pets.filter(p => p.id !== id);
+    loadPetsList();
+  }
+}
+
+document.getElementById('addPetForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const icons = { 'Cão': '🐕', 'Gato': '😺', 'Pássaro': '🦜', 'Coelho': '🐇', 'Outro': '🐾' };
+  const newPet = {
+    id: Math.max(...pets.map(p => p.id), 0) + 1,
+    name: document.getElementById('petName').value,
+    species: document.getElementById('petSpecies').value,
+    breed: document.getElementById('petBreed').value,
+    age: document.getElementById('petAge').value,
+    icon: icons[document.getElementById('petSpecies').value]
+  };
+  pets.push(newPet);
+  this.reset();
+  loadPetsList();
+  alert('Pet adicionado com sucesso!');
+});
+
+// AGENDAMENTOS
+function loadPetOptions() {
+  const select = document.getElementById('appointmentPet');
+  select.innerHTML = '<option>Selecione um pet</option>';
+  pets.forEach(pet => {
+    const opt = document.createElement('option');
+    opt.value = pet.id;
+    opt.textContent = pet.name;
+    select.appendChild(opt);
+  });
+}
+
+function loadAppointmentsList() {
+  const list = document.getElementById('appointmentsList');
+  if (appointments.length === 0) {
+    list.innerHTML = '<p style="text-align: center; color: #999;">Nenhum agendamento ainda.</p>';
+    return;
+  }
+  list.innerHTML = appointments.map(apt => `
+    <div class="appointment-item">
+      <div>
+        <strong>${apt.petName}</strong><br>
+        ${apt.service} | ${new Date(apt.date).toLocaleDateString('pt-BR')} às ${apt.time}
+        <br><span style="color: #43a047; font-weight: bold;">✓ ${apt.status}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('appointmentForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const petId = document.getElementById('appointmentPet').value;
+  const pet = pets.find(p => p.id == petId);
+  const appointment = {
+    id: Math.max(...appointments.map(a => a.id), 0) + 1,
+    petName: pet.name,
+    service: document.getElementById('appointmentService').options[document.getElementById('appointmentService').selectedIndex].text.split('-')[0].trim(),
+    date: document.getElementById('appointmentDate').value,
+    time: document.getElementById('appointmentTime').value,
+    status: 'Confirmado'
+  };
+  appointments.push(appointment);
+  document.getElementById('appointmentMsg').innerHTML = '<div class="alert alert-success">✓ Agendamento confirmado com sucesso!</div>';
+  this.reset();
+  setTimeout(() => {
+    document.getElementById('appointmentMsg').innerHTML = '';
+  }, 3000);
+});
+
+// CALCULADORA
+function updateBudget() {
+  const service = parseFloat(document.getElementById('calcService').value);
+  const days = parseInt(document.getElementById('calcDays').value) || 1;
+  const total = service * days;
+  document.getElementById('budgetTotal').textContent = 'R$ ' + total.toFixed(2).replace('.', ',');
+}
+
+// CONTATO
+document.getElementById('contactForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  document.getElementById('contactMsg').innerHTML = '<div class="alert alert-success">✓ Mensagem enviada com sucesso! Retornaremos em breve.</div>';
+  this.reset();
+  setTimeout(() => {
+    document.getElementById('contactMsg').innerHTML = '';
+  }, 4000);
+});
+
+// Data mínima para agendamento
+document.getElementById('appointmentDate').setAttribute('min', new Date().toISOString().split('T')[0]);
+</script>
+
+</body>
+</html>

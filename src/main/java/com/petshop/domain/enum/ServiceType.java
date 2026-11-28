@@ -1,4 +1,4 @@
-package com.petshop.domain.enum;
+package com.petshop.domain.enums;
 
 import java.math.BigDecimal;
 

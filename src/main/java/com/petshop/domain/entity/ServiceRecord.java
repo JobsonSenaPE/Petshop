@@ -3,8 +3,8 @@ package com.petshop.domain.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
-import com.petshop.domain.enum.ServiceType;
-import com.petshop.domain.enum.PaymentMethod;
+import com.petshop.domain.enums.ServiceType;
+import com.petshop.domain.enums.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

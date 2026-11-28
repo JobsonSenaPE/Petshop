@@ -5,9 +5,10 @@ import com.petshop.domain.dto.AppointmentResponseDTO;
 import com.petshop.domain.entity.Appointment;
 import com.petshop.domain.entity.Animal;
 import com.petshop.domain.entity.Tutor;
-import com.petshop.domain.enum.AppointmentStatus;
+import com.petshop.domain.enums.AppointmentStatus;
 import com.petshop.exception.EntityNotFoundException;
 import com.petshop.exception.CancellationNotAllowedException;
+import com.petshop.exception.InvalidAppointmentException;
 import com.petshop.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,9 @@ public class AppointmentService {
 
         Animal animal = animalService.getAnimalById(dto.getAnimalId());
         Tutor tutor = tutorService.getTutorById(dto.getTutorId());
+        if (!animal.getTutor().getId().equals(tutor.getId())) {
+            throw InvalidAppointmentException.animalDoesNotBelongToTutor(dto.getAnimalId(), dto.getTutorId());
+        }
 
         Appointment appointment = Appointment.builder()
                 .animal(animal)
@@ -80,12 +84,25 @@ public class AppointmentService {
         return appointmentRepository.save(appointment);
     }
 
+    public Appointment startAppointment(Long appointmentId) {
+        Appointment appointment = getAppointmentById(appointmentId);
+        if (appointment.getStatus() != AppointmentStatus.SCHEDULED
+                && appointment.getStatus() != AppointmentStatus.CONFIRMED) {
+            throw new IllegalStateException(
+                    "Agendamento com status " + appointment.getStatus().getLabel() + " não pode ser iniciado."
+            );
+        }
+        appointment.setStatus(AppointmentStatus.IN_PROGRESS);
+        return appointmentRepository.save(appointment);
+    }
+
     public Appointment completeAppointment(Long appointmentId) {
         Appointment appointment = getAppointmentById(appointmentId);
         appointment.setStatus(AppointmentStatus.COMPLETED);
         return appointmentRepository.save(appointment);
     }
 
+    @Transactional(noRollbackFor = CancellationNotAllowedException.class)
     public Appointment cancelAppointment(Long appointmentId, String reason) {
         Appointment appointment = getAppointmentById(appointmentId);
 

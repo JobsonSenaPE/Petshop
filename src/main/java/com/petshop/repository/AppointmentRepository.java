@@ -1,8 +1,8 @@
 package com.petshop.repository;
 
 import com.petshop.domain.entity.Appointment;
-import com.petshop.domain.enum.AppointmentStatus;
-import com.petshop.domain.enum.ServiceType;
+import com.petshop.domain.enums.AppointmentStatus;
+import com.petshop.domain.enums.ServiceType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;

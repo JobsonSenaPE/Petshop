@@ -38,4 +38,10 @@ public class InvalidAppointmentException extends RuntimeException {
             dateTime
         );
     }
+
+    public static InvalidAppointmentException animalDoesNotBelongToTutor(Long animalId, Long tutorId) {
+        return new InvalidAppointmentException(
+            "Animal com ID " + animalId + " não pertence ao tutor com ID " + tutorId + "."
+        );
+    }
 }

@@ -4,7 +4,7 @@ import com.petshop.domain.dto.AppointmentRequestDTO;
 import com.petshop.domain.dto.AppointmentResponseDTO;
 import com.petshop.domain.dto.CancellationRequestDTO;
 import com.petshop.domain.entity.Appointment;
-import com.petshop.domain.enum.ServiceType;
+import com.petshop.domain.enums.ServiceType;
 import com.petshop.exception.CancellationNotAllowedException;
 import com.petshop.service.AppointmentService;
 import com.petshop.service.AppointmentAvailabilityService;

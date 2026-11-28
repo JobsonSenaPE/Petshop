@@ -36,12 +36,14 @@ public class AnimalService {
 
     public Animal updateAnimal(Long id, AnimalDTO dto) {
         Animal animal = getAnimalById(id);
+        Tutor tutor = tutorService.getTutorById(dto.getTutorId());
         animal.setName(dto.getName());
         animal.setSpecies(dto.getSpecies());
         animal.setBreed(dto.getBreed());
         animal.setAge(dto.getAge());
         animal.setWeight(dto.getWeight());
         animal.setObservations(dto.getObservations());
+        animal.setTutor(tutor);
         return animalRepository.save(animal);
     }
 

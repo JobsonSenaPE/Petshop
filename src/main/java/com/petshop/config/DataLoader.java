@@ -3,7 +3,7 @@ package com.petshop.config;
 import com.petshop.domain.entity.Employee;
 import com.petshop.domain.entity.Tutor;
 import com.petshop.domain.entity.Animal;
-import com.petshop.domain.enum.Species;
+import com.petshop.domain.enums.Species;
 import com.petshop.repository.EmployeeRepository;
 import com.petshop.repository.TutorRepository;
 import com.petshop.repository.AnimalRepository;

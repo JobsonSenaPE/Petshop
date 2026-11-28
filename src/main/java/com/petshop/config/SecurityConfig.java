@@ -32,9 +32,9 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(authz -> authz
-                    .requestMatchers("/api/public/**").permitAll()
+                    .requestMatchers("/public/**").permitAll()
                     .requestMatchers("/h2-console/**").permitAll()
-                    .requestMatchers("/api/employee/**").hasRole("EMPLOYEE")
+                    .requestMatchers("/employee/**").hasRole("EMPLOYEE")
                     .anyRequest().authenticated()
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))

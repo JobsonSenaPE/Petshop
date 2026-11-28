@@ -5,8 +5,8 @@ import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import com.petshop.domain.enum.ServiceType;
-import com.petshop.domain.enum.AppointmentStatus;
+import com.petshop.domain.enums.ServiceType;
+import com.petshop.domain.enums.AppointmentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

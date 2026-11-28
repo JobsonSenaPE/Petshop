@@ -1,8 +1,8 @@
 package com.petshop.domain.dto;
 
 import lombok.*;
-import com.petshop.domain.enum.ServiceType;
-import com.petshop.domain.enum.AppointmentStatus;
+import com.petshop.domain.enums.ServiceType;
+import com.petshop.domain.enums.AppointmentStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 

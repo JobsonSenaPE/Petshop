@@ -2,7 +2,7 @@ package com.petshop.domain.dto;
 
 import jakarta.validation.constraints.*;
 import lombok.*;
-import com.petshop.domain.enum.ServiceType;
+import com.petshop.domain.enums.ServiceType;
 import java.time.LocalDateTime;
 
 @Getter

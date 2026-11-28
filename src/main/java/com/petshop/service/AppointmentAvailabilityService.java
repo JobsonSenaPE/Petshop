@@ -1,7 +1,7 @@
 package com.petshop.service;
 
 import com.petshop.domain.entity.Appointment;
-import com.petshop.domain.enum.AppointmentStatus;
+import com.petshop.domain.enums.AppointmentStatus;
 import com.petshop.exception.InvalidAppointmentException;
 import com.petshop.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;

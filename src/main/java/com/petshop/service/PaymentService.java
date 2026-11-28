@@ -3,7 +3,7 @@ package com.petshop.service;
 import com.petshop.domain.dto.PaymentDTO;
 import com.petshop.domain.entity.Appointment;
 import com.petshop.domain.entity.ServiceRecord;
-import com.petshop.domain.enum.AppointmentStatus;
+import com.petshop.domain.enums.AppointmentStatus;
 import com.petshop.repository.ServiceRecordRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +46,6 @@ public class PaymentService {
 
         ServiceRecord saved = serviceRecordRepository.save(record);
 
-        appointment.setStatus(AppointmentStatus.COMPLETED);
         appointmentService.completeAppointment(appointment.getId());
 
         return saved;

@@ -2,7 +2,7 @@ package com.petshop.domain.dto;
 
 import jakarta.validation.constraints.*;
 import lombok.*;
-import com.petshop.domain.enum.Species;
+import com.petshop.domain.enums.Species;
 
 @Getter
 @Setter

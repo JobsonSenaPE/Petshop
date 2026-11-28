@@ -30,6 +30,7 @@ public class TutorService {
     public Tutor updateTutor(Long id, TutorDTO dto) {
         Tutor tutor = getTutorById(id);
         tutor.setName(dto.getName());
+        tutor.setCpf(dto.getCpf());
         tutor.setPhone(dto.getPhone());
         if (dto.getEmail() != null) {
             tutor.setEmail(dto.getEmail());

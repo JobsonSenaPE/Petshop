@@ -5,7 +5,7 @@ import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import com.petshop.domain.enum.Species;
+import com.petshop.domain.enums.Species;
 
 import java.time.LocalDateTime;
 import java.util.List;

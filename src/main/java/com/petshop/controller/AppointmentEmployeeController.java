@@ -2,7 +2,7 @@ package com.petshop.controller;
 
 import com.petshop.domain.dto.AppointmentResponseDTO;
 import com.petshop.domain.entity.Appointment;
-import com.petshop.domain.enum.ServiceType;
+import com.petshop.domain.enums.ServiceType;
 import com.petshop.service.AppointmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -10,8 +10,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -33,9 +31,6 @@ public class AppointmentEmployeeController {
     public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDateAndDepartment(
             @PathVariable LocalDate date,
             @PathVariable String department) {
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime endOfDay = date.atTime(LocalTime.MAX);
-
         List<AppointmentResponseDTO> appointments = appointmentService.getAllAppointmentsDTO().stream()
                 .filter(a -> a.getScheduledDateTime().toLocalDate().equals(date))
                 .filter(a -> {
@@ -55,8 +50,7 @@ public class AppointmentEmployeeController {
 
     @PutMapping("/{appointmentId}/start")
     public ResponseEntity<AppointmentResponseDTO> startAppointment(@PathVariable Long appointmentId) {
-        Appointment appointment = appointmentService.getAppointmentById(appointmentId);
-        appointmentService.confirmAppointment(appointmentId);
+        Appointment appointment = appointmentService.startAppointment(appointmentId);
         return ResponseEntity.ok(convertToResponseDTO(appointment));
     }
 
