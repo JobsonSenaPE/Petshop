@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/petshop}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:petshop}
+    password: ${DB_PASSWORD}
+  h2:
+    console:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: ${PETSHOP_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${PETSHOP_API_DOCS_ENABLED:true}

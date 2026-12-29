@@ -16,13 +16,14 @@ public class TutorDTO {
     private String name;
 
     @NotBlank(message = "CPF é obrigatório")
-    @Pattern(regexp = "^\\d{11}$", message = "CPF deve conter 11 dígitos")
+    @Pattern(regexp = "^[0-9.\\- ]{11,14}$", message = "CPF deve conter 11 dígitos")
     private String cpf;
 
     @NotBlank(message = "Telefone é obrigatório")
-    @Pattern(regexp = "^\\d{10,11}$", message = "Telefone deve conter 10 ou 11 dígitos")
+    @Pattern(regexp = "^[0-9()\\- ]{10,16}$", message = "Telefone deve conter 10 ou 11 dígitos")
     private String phone;
 
     @Email(message = "Email inválido")
+    @Size(max = 255, message = "Email deve ter no máximo 255 caracteres")
     private String email;
 }

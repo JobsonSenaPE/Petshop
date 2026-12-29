@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "Petshop API",
+    "description": "Coleção atualizada da API do Petshop. Defina username e password nas variáveis da coleção.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "" }
+  ],
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{username}}", "type": "string" },
+      { "key": "password", "value": "{{password}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Catálogo público",
+      "item": [
+        {
+          "name": "Listar serviços",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/public/services", "auth": { "type": "noauth" } }
+        }
+      ]
+    },
+    {
+      "name": "Equipe",
+      "item": [
+        {
+          "name": "Usuário autenticado",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/employee/auth/me" }
+        },
+        {
+          "name": "Cadastrar tutor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maria Silva\",\n  \"cpf\": \"52998224725\",\n  \"phone\": \"81999998888\",\n  \"email\": \"maria@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/employee/tutors"
+          }
+        },
+        {
+          "name": "Cadastrar animal",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutorId\": 1,\n  \"name\": \"Rex\",\n  \"species\": \"DOG\",\n  \"breed\": \"Vira-lata\",\n  \"age\": 4,\n  \"weight\": 12.5\n}"
+            },
+            "url": "{{baseUrl}}/api/employee/animals"
+          }
+        },
+        {
+          "name": "Agendar atendimento",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutorId\": 1,\n  \"animalId\": 1,\n  \"scheduledDateTime\": \"2027-01-10T09:00:00\",\n  \"serviceType\": \"BATH\",\n  \"notes\": \"Shampoo neutro\"\n}"
+            },
+            "url": "{{baseUrl}}/api/employee/appointments"
+          }
+        },
+        {
+          "name": "Registrar pagamento",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": 1,\n  \"paymentMethod\": \"PIX\",\n  \"discount\": 0\n}"
+            },
+            "url": "{{baseUrl}}/api/employee/payments"
+          }
+        }
+      ]
+    }
+  ]
+}

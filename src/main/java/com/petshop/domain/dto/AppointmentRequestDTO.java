@@ -25,5 +25,6 @@ public class AppointmentRequestDTO {
     @NotNull(message = "Tipo de serviço é obrigatório")
     private ServiceType serviceType;
 
+    @Size(max = 500, message = "Observações devem ter no máximo 500 caracteres")
     private String notes;
 }

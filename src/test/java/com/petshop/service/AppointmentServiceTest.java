@@ -6,7 +6,6 @@ import com.petshop.domain.entity.Appointment;
 import com.petshop.domain.entity.Tutor;
 import com.petshop.domain.enums.AppointmentStatus;
 import com.petshop.domain.enums.ServiceType;
-import com.petshop.exception.CancellationNotAllowedException;
 import com.petshop.exception.InvalidAppointmentException;
 import com.petshop.repository.AppointmentRepository;
 import org.junit.jupiter.api.Test;
@@ -100,7 +99,7 @@ class AppointmentServiceTest {
                 .price(new BigDecimal("90.00"))
                 .cancellationFeeApplied(false)
                 .build();
-        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findWithAnimalAndTutorById(10L)).thenReturn(Optional.of(appointment));
         when(appointmentRepository.save(any(Appointment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -113,7 +112,7 @@ class AppointmentServiceTest {
     }
 
     @Test
-    void shouldRejectCancellationWithinTwoHoursAndMarkFeeAsApplied() {
+    void shouldCancelWithinTwoHoursAndMarkFeeAsApplied() {
         Appointment appointment = Appointment.builder()
                 .id(10L)
                 .scheduledDateTime(LocalDateTime.now().plusMinutes(60))
@@ -121,13 +120,15 @@ class AppointmentServiceTest {
                 .price(new BigDecimal("90.00"))
                 .cancellationFeeApplied(false)
                 .build();
-        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findWithAnimalAndTutorById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(any(Appointment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThrows(CancellationNotAllowedException.class,
-                () -> appointmentService.cancelAppointment(10L, "Imprevisto"));
+        Appointment result = appointmentService.cancelAppointment(10L, "Imprevisto");
 
-        assertTrue(appointment.getCancellationFeeApplied());
-        verify(appointmentRepository, never()).save(any());
+        assertEquals(AppointmentStatus.CANCELLED, result.getStatus());
+        assertTrue(result.getCancellationFeeApplied());
+        assertNotNull(result.getCancelledAt());
     }
 
     @Test
@@ -138,7 +139,7 @@ class AppointmentServiceTest {
                 .status(AppointmentStatus.COMPLETED)
                 .price(new BigDecimal("90.00"))
                 .build();
-        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findWithAnimalAndTutorById(10L)).thenReturn(Optional.of(appointment));
 
         assertThrows(IllegalStateException.class,
                 () -> appointmentService.cancelAppointment(10L, "Imprevisto"));
@@ -153,7 +154,7 @@ class AppointmentServiceTest {
                 .status(AppointmentStatus.SCHEDULED)
                 .price(new BigDecimal("90.00"))
                 .build();
-        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findWithAnimalAndTutorById(10L)).thenReturn(Optional.of(appointment));
 
         BigDecimal fee = appointmentService.calculateCancellationFee(10L);
 
@@ -168,7 +169,7 @@ class AppointmentServiceTest {
                 .status(AppointmentStatus.SCHEDULED)
                 .price(new BigDecimal("90.00"))
                 .build();
-        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findWithAnimalAndTutorById(10L)).thenReturn(Optional.of(appointment));
 
         BigDecimal fee = appointmentService.calculateCancellationFee(10L);
 
@@ -182,7 +183,7 @@ class AppointmentServiceTest {
                 .scheduledDateTime(LocalDateTime.now().plusHours(5))
                 .status(AppointmentStatus.COMPLETED)
                 .build();
-        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findWithAnimalAndTutorById(10L)).thenReturn(Optional.of(appointment));
 
         assertThrows(IllegalStateException.class,
                 () -> appointmentService.startAppointment(10L));

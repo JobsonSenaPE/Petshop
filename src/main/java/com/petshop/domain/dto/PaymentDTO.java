@@ -18,13 +18,12 @@ public class PaymentDTO {
     @NotNull(message = "Forma de pagamento é obrigatória")
     private PaymentMethod paymentMethod;
 
-    @NotNull(message = "Valor é obrigatório")
-    @Digits(integer = 10, fraction = 2, message = "Valor inválido")
-    @Positive(message = "Valor deve ser positivo")
-    private BigDecimal amount;
 
     @DecimalMin(value = "0.0", message = "Desconto não pode ser negativo")
+    @Digits(integer = 10, fraction = 2, message = "Desconto inválido")
+    @Builder.Default
     private BigDecimal discount = BigDecimal.ZERO;
 
+    @Size(max = 500, message = "Observações devem ter no máximo 500 caracteres")
     private String notes;
 }

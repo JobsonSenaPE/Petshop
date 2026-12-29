@@ -56,6 +56,7 @@ public class Appointment {
     @Column(length = 500)
     private String notes;
 
+    @Builder.Default
     private Boolean cancellationFeeApplied = false;
 
     @CreationTimestamp

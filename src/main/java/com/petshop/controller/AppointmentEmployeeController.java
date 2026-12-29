@@ -1,78 +1,107 @@
 package com.petshop.controller;
 
+import com.petshop.domain.dto.AppointmentRequestDTO;
 import com.petshop.domain.dto.AppointmentResponseDTO;
-import com.petshop.domain.entity.Appointment;
-import com.petshop.domain.enums.ServiceType;
+import com.petshop.domain.dto.CancellationRequestDTO;
+import com.petshop.service.AppointmentAvailabilityService;
 import com.petshop.service.AppointmentService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/employee/appointments")
+@RequestMapping("/api/employee/appointments")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('EMPLOYEE')")
+@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 public class AppointmentEmployeeController {
 
     private final AppointmentService appointmentService;
+    private final AppointmentAvailabilityService availabilityService;
+
+    @PostMapping
+    public ResponseEntity<AppointmentResponseDTO> scheduleAppointment(
+            @Valid @RequestBody AppointmentRequestDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(appointmentService.convertToResponseDTO(appointmentService.scheduleAppointment(dto)));
+    }
+
+    @GetMapping("/{appointmentId}")
+    public AppointmentResponseDTO getAppointment(@PathVariable Long appointmentId) {
+        return appointmentService.convertToResponseDTO(appointmentService.getAppointmentById(appointmentId));
+    }
+
+    @GetMapping("/tutor/{tutorId}")
+    public List<AppointmentResponseDTO> getTutorAppointments(@PathVariable Long tutorId) {
+        return appointmentService.getAppointmentsByTutor(tutorId).stream()
+                .map(appointmentService::convertToResponseDTO)
+                .toList();
+    }
+
+    @GetMapping("/date/{date}")
+    public List<AppointmentResponseDTO> getAppointmentsByDate(@PathVariable LocalDate date) {
+        return appointmentService.getAppointmentsByDate(date);
+    }
 
     @GetMapping("/today/department/{department}")
-    public ResponseEntity<List<AppointmentResponseDTO>> getTodayAppointmentsByDepartment(@PathVariable String department) {
-        List<AppointmentResponseDTO> appointments = appointmentService.getTodayAppointmentsByDepartment(department);
-        return ResponseEntity.ok(appointments);
+    public List<AppointmentResponseDTO> getTodayAppointmentsByDepartment(@PathVariable String department) {
+        return appointmentService.getTodayAppointmentsByDepartment(department);
     }
 
     @GetMapping("/date/{date}/department/{department}")
-    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDateAndDepartment(
+    public List<AppointmentResponseDTO> getAppointmentsByDateAndDepartment(
             @PathVariable LocalDate date,
             @PathVariable String department) {
-        List<AppointmentResponseDTO> appointments = appointmentService.getAllAppointmentsDTO().stream()
-                .filter(a -> a.getScheduledDateTime().toLocalDate().equals(date))
-                .filter(a -> {
-                    ServiceType serviceType = a.getServiceType();
-                    return serviceType.getDepartment().equals(department.toUpperCase());
-                })
-                .sorted((a1, a2) -> a1.getScheduledDateTime().compareTo(a2.getScheduledDateTime()))
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(appointments);
+        return appointmentService.getAppointmentsByDateAndDepartment(date, department);
     }
 
     @GetMapping("/departments")
-    public ResponseEntity<List<String>> getAvailableDepartments() {
-        return ResponseEntity.ok(List.of("BANHO", "TOSA", "VETERINÁRIO"));
+    public List<String> getAvailableDepartments() {
+        return List.of("BANHO", "TOSA", "VETERINÁRIO");
+    }
+
+    @GetMapping("/available-slots")
+    public List<LocalDateTime> getAvailableSlots(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to,
+            @RequestParam(required = false) Long animalId) {
+        return availabilityService.generateAvailableSlots(from, to, animalId);
+    }
+
+    @PutMapping("/{appointmentId}/confirm")
+    public AppointmentResponseDTO confirmAppointment(@PathVariable Long appointmentId) {
+        return appointmentService.convertToResponseDTO(appointmentService.confirmAppointment(appointmentId));
     }
 
     @PutMapping("/{appointmentId}/start")
-    public ResponseEntity<AppointmentResponseDTO> startAppointment(@PathVariable Long appointmentId) {
-        Appointment appointment = appointmentService.startAppointment(appointmentId);
-        return ResponseEntity.ok(convertToResponseDTO(appointment));
+    public AppointmentResponseDTO startAppointment(@PathVariable Long appointmentId) {
+        return appointmentService.convertToResponseDTO(appointmentService.startAppointment(appointmentId));
     }
 
     @PutMapping("/{appointmentId}/complete")
-    public ResponseEntity<AppointmentResponseDTO> completeAppointment(@PathVariable Long appointmentId) {
-        Appointment appointment = appointmentService.completeAppointment(appointmentId);
-        return ResponseEntity.ok(convertToResponseDTO(appointment));
+    public AppointmentResponseDTO completeAppointment(@PathVariable Long appointmentId) {
+        return appointmentService.convertToResponseDTO(appointmentService.completeAppointment(appointmentId));
     }
 
-    private AppointmentResponseDTO convertToResponseDTO(Appointment appointment) {
-        return AppointmentResponseDTO.builder()
-                .id(appointment.getId())
-                .animalId(appointment.getAnimal().getId())
-                .animalName(appointment.getAnimal().getName())
-                .tutorId(appointment.getTutor().getId())
-                .tutorName(appointment.getTutor().getName())
-                .scheduledDateTime(appointment.getScheduledDateTime())
-                .serviceType(appointment.getServiceType())
-                .status(appointment.getStatus())
-                .price(appointment.getPrice())
-                .notes(appointment.getNotes())
-                .createdAt(appointment.getCreatedAt())
-                .build();
+    @PostMapping("/{appointmentId}/cancel")
+    public AppointmentResponseDTO cancelAppointment(
+            @PathVariable Long appointmentId,
+            @Valid @RequestBody CancellationRequestDTO dto) {
+        return appointmentService.convertToResponseDTO(
+                appointmentService.cancelAppointment(appointmentId, dto.getReason()));
     }
 }

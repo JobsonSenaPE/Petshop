@@ -10,7 +10,6 @@ import lombok.*;
 @Builder
 public class CancellationRequestDTO {
 
-    @NotNull(message = "ID do agendamento é obrigatório")
     private Long appointmentId;
 
     @NotBlank(message = "Motivo do cancelamento é obrigatório")

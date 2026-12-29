@@ -3,6 +3,7 @@ package com.petshop.domain.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import com.petshop.domain.enums.EmployeeRole;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -43,41 +44,52 @@ public class Employee implements UserDetails {
     @Column(nullable = false)
     private String department;
 
+    @NotNull(message = "Perfil é obrigatório")
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
+    private EmployeeRole role = EmployeeRole.EMPLOYEE;
+
+    @Column(nullable = false)
+    @Builder.Default
     private Boolean enabled = true;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean accountNonLocked = true;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean credentialsNonExpired = true;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean accountNonExpired = true;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE"));
+        EmployeeRole effectiveRole = role == null ? EmployeeRole.EMPLOYEE : role;
+        return List.of(new SimpleGrantedAuthority("ROLE_" + effectiveRole.name()));
     }
 
     @Override
     public boolean isAccountNonExpired() {
-        return accountNonExpired;
+        return Boolean.TRUE.equals(accountNonExpired);
     }
 
     @Override
     public boolean isAccountNonLocked() {
-        return accountNonLocked;
+        return Boolean.TRUE.equals(accountNonLocked);
     }
 
     @Override
     public boolean isCredentialsNonExpired() {
-        return credentialsNonExpired;
+        return Boolean.TRUE.equals(credentialsNonExpired);
     }
 
     @Override
     public boolean isEnabled() {
-        return enabled;
+        return Boolean.TRUE.equals(enabled);
     }
 
     @Override

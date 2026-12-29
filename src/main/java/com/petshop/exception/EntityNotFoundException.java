@@ -17,6 +17,10 @@ public class EntityNotFoundException extends RuntimeException {
         return new EntityNotFoundException("Animal não encontrado com ID: " + id);
     }
 
+    public static EntityNotFoundException employeeNotFound(Long id) {
+        return new EntityNotFoundException("Funcionário não encontrado com ID: " + id);
+    }
+
     public static EntityNotFoundException appointmentNotFound(Long id) {
         return new EntityNotFoundException("Agendamento não encontrado com ID: " + id);
     }

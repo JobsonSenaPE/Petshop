@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-petshop}
+      POSTGRES_USER: ${POSTGRES_USER:-petshop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - petshop-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-petshop} -d $${POSTGRES_DB:-petshop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8080
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-petshop}
+      DB_USERNAME: ${POSTGRES_USER:-petshop}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      PETSHOP_ADMIN_USERNAME: ${PETSHOP_ADMIN_USERNAME:-admin}
+      PETSHOP_ADMIN_EMAIL: ${PETSHOP_ADMIN_EMAIL:-admin@petshop.local}
+      PETSHOP_ADMIN_PASSWORD: ${PETSHOP_ADMIN_PASSWORD:?Defina PETSHOP_ADMIN_PASSWORD no arquivo .env}
+      PETSHOP_ADMIN_FULL_NAME: ${PETSHOP_ADMIN_FULL_NAME:-Administrador}
+      PETSHOP_SEED_SAMPLE_DATA: ${PETSHOP_SEED_SAMPLE_DATA:-false}
+      PETSHOP_API_DOCS_ENABLED: ${PETSHOP_API_DOCS_ENABLED:-true}
+    ports:
+      - "${PETSHOP_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  petshop-db:

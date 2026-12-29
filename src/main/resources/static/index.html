@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Petshop — Gestão</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>🐾 Petshop</h1>
+      <p>Agenda, cadastros e pagamentos</p>
+    </div>
+    <div id="sessionBox" class="session hidden">
+      <span id="sessionUser"></span>
+      <a href="/swagger-ui.html" target="_blank" rel="noopener">API</a>
+      <button id="logoutButton" type="button" class="button secondary">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="loginSection" class="card login-card">
+      <h2>Acesso da equipe</h2>
+      <p>Entre com o usuário criado pelo administrador do pet shop.</p>
+      <form id="loginForm">
+        <label>Usuário
+          <input id="loginUsername" autocomplete="username" required>
+        </label>
+        <label>Senha
+          <input id="loginPassword" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button primary" type="submit">Entrar</button>
+      </form>
+      <p class="hint">Primeiro acesso: defina <code>PETSHOP_ADMIN_PASSWORD</code> no ambiente e reinicie a aplicação.</p>
+    </section>
+
+    <section id="appSection" class="hidden">
+      <nav class="tabs" aria-label="Áreas do sistema">
+        <button type="button" data-tab="agenda" class="active">Agenda</button>
+        <button type="button" data-tab="cadastros">Tutores e animais</button>
+        <button type="button" data-tab="agendar">Novo agendamento</button>
+        <button type="button" data-tab="historico">Histórico</button>
+        <button type="button" data-tab="funcionarios" id="employeesTab" class="hidden">Funcionários</button>
+      </nav>
+
+      <div id="message" class="message hidden" role="status"></div>
+
+      <section id="tab-agenda" class="tab-panel">
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Agenda</h2>
+              <p>Atendimentos do dia selecionado.</p>
+            </div>
+            <button id="refreshAgenda" type="button" class="button secondary">Atualizar</button>
+          </div>
+          <form id="agendaFilter" class="inline-form">
+            <label>Data
+              <input id="agendaDate" type="date" required>
+            </label>
+            <label>Departamento
+              <select id="agendaDepartment">
+                <option value="">Todos</option>
+                <option value="BANHO">Banho</option>
+                <option value="TOSA">Tosa</option>
+                <option value="VETERINÁRIO">Veterinário</option>
+              </select>
+            </label>
+            <button class="button primary" type="submit">Buscar</button>
+          </form>
+          <div id="agendaList" class="list"></div>
+        </div>
+      </section>
+
+      <section id="tab-cadastros" class="tab-panel hidden">
+        <div class="grid two">
+          <div class="card">
+            <h2 id="tutorFormTitle">Novo tutor</h2>
+            <form id="tutorForm">
+              <input id="tutorId" type="hidden">
+              <label>Nome
+                <input id="tutorName" required minlength="3" maxlength="100">
+              </label>
+              <label>CPF
+                <input id="tutorCpf" required inputmode="numeric" placeholder="000.000.000-00">
+              </label>
+              <label>Telefone / WhatsApp
+                <input id="tutorPhone" required inputmode="tel" placeholder="(81) 99999-9999">
+              </label>
+              <label>Email
+                <input id="tutorEmail" type="email" maxlength="255">
+              </label>
+              <div class="actions">
+                <button class="button primary" type="submit">Salvar tutor</button>
+                <button id="cancelTutorEdit" type="button" class="button secondary hidden">Cancelar edição</button>
+              </div>
+            </form>
+            <h3>Tutores cadastrados</h3>
+            <div id="tutorList" class="list compact"></div>
+          </div>
+
+          <div class="card">
+            <h2 id="animalFormTitle">Novo animal</h2>
+            <form id="animalForm">
+              <input id="animalId" type="hidden">
+              <label>Tutor
+                <select id="animalTutor" required></select>
+              </label>
+              <label>Nome
+                <input id="animalName" required minlength="2" maxlength="50">
+              </label>
+              <label>Espécie
+                <select id="animalSpecies" required>
+                  <option value="DOG">Cão</option>
+                  <option value="CAT">Gato</option>
+                  <option value="BIRD">Ave</option>
+                  <option value="RABBIT">Coelho</option>
+                  <option value="HAMSTER">Hamster</option>
+                  <option value="OTHER">Outro</option>
+                </select>
+              </label>
+              <label>Raça
+                <input id="animalBreed" required minlength="2" maxlength="50">
+              </label>
+              <div class="grid two small-gap">
+                <label>Idade (anos)
+                  <input id="animalAge" type="number" min="0" max="50" required>
+                </label>
+                <label>Peso (kg)
+                  <input id="animalWeight" type="number" min="0.1" step="0.1">
+                </label>
+              </div>
+              <label>Observações
+                <textarea id="animalObservations" maxlength="500" rows="3"></textarea>
+              </label>
+              <div class="actions">
+                <button class="button primary" type="submit">Salvar animal</button>
+                <button id="cancelAnimalEdit" type="button" class="button secondary hidden">Cancelar edição</button>
+              </div>
+            </form>
+            <h3>Animais cadastrados</h3>
+            <div id="animalList" class="list compact"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-agendar" class="tab-panel hidden">
+        <div class="card narrow">
+          <h2>Novo agendamento</h2>
+          <p>Os atendimentos ocupam um bloco de 2 horas, das 8h às 20h, com pausa das 12h às 13h.</p>
+          <form id="appointmentForm">
+            <label>Tutor
+              <select id="appointmentTutor" required></select>
+            </label>
+            <label>Animal
+              <select id="appointmentAnimal" required></select>
+            </label>
+            <label>Serviço
+              <select id="appointmentService" required></select>
+            </label>
+            <label>Data e hora
+              <input id="appointmentDateTime" type="datetime-local" required>
+            </label>
+            <label>Observações
+              <textarea id="appointmentNotes" maxlength="500" rows="3"></textarea>
+            </label>
+            <button class="button primary" type="submit">Agendar</button>
+          </form>
+          <div class="slots-box">
+            <h3>Horários possíveis</h3>
+            <p>Escolha uma data para ver os inícios disponíveis para o animal selecionado.</p>
+            <div class="inline-form">
+              <label>Data
+                <input id="slotsDate" type="date">
+              </label>
+              <button id="loadSlots" type="button" class="button secondary">Ver horários</button>
+            </div>
+            <div id="slotsList" class="slots"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-historico" class="tab-panel hidden">
+        <div class="card">
+          <h2>Histórico e total gasto</h2>
+          <form id="historyForm" class="inline-form">
+            <label>Tutor
+              <select id="historyTutor" required></select>
+            </label>
+            <button class="button primary" type="submit">Consultar</button>
+          </form>
+          <div id="historySummary" class="summary"></div>
+          <div id="historyList" class="list"></div>
+        </div>
+      </section>
+
+      <section id="tab-funcionarios" class="tab-panel hidden">
+        <div class="grid two">
+          <div class="card">
+            <h2>Novo funcionário</h2>
+            <form id="employeeForm">
+              <label>Nome
+                <input id="employeeName" required minlength="3" maxlength="120">
+              </label>
+              <label>Usuário
+                <input id="employeeUsername" required minlength="3" maxlength="60" pattern="[A-Za-z0-9._-]+">
+              </label>
+              <label>Email
+                <input id="employeeEmail" type="email" required maxlength="255">
+              </label>
+              <label>Senha inicial
+                <input id="employeePassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+              </label>
+              <label>Departamento
+                <select id="employeeDepartment" required>
+                  <option value="BANHO">Banho</option>
+                  <option value="TOSA">Tosa</option>
+                  <option value="VETERINÁRIO">Veterinário</option>
+                  <option value="ADMIN">Administração</option>
+                </select>
+              </label>
+              <label>Perfil
+                <select id="employeeRole" required>
+                  <option value="EMPLOYEE">Funcionário</option>
+                  <option value="ADMIN">Administrador</option>
+                </select>
+              </label>
+              <button class="button primary" type="submit">Criar funcionário</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Equipe</h2>
+            <div id="employeeList" class="list compact"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="paymentDialog">
+    <form id="paymentForm" method="dialog">
+      <h2>Registrar pagamento</h2>
+      <p id="paymentSummary"></p>
+      <input id="paymentAppointmentId" type="hidden">
+      <label>Forma de pagamento
+        <select id="paymentMethod" required>
+          <option value="PIX">PIX</option>
+          <option value="CASH">Dinheiro</option>
+          <option value="CREDIT_CARD">Cartão de crédito</option>
+          <option value="DEBIT_CARD">Cartão de débito</option>
+        </select>
+      </label>
+      <label>Desconto (R$)
+        <input id="paymentDiscount" type="number" min="0" step="0.01" value="0">
+      </label>
+      <label>Observações
+        <textarea id="paymentNotes" maxlength="500" rows="3"></textarea>
+      </label>
+      <div class="actions">
+        <button class="button primary" type="submit">Confirmar pagamento</button>
+        <button id="closePayment" type="button" class="button secondary">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer>
+    <p>Petshop API · Java 17 · Spring Boot · PostgreSQL</p>
+  </footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
