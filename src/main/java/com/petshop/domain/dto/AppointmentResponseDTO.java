@@ -23,4 +23,7 @@ public class AppointmentResponseDTO {
     private BigDecimal price;
     private String notes;
     private LocalDateTime createdAt;
+    private String department;
+    private Boolean cancellationFeeApplied;
+    private BigDecimal cancellationFee;
 }

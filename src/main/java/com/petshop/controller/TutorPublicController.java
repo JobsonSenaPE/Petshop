@@ -1,49 +1,48 @@
 package com.petshop.controller;
 
 import com.petshop.domain.dto.TutorDTO;
-import com.petshop.domain.entity.Tutor;
 import com.petshop.service.TutorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Employee-facing tutor registration and lookup used at the front desk. */
 @RestController
-@RequestMapping("/public/tutors")
+@RequestMapping("/api/employee/tutors")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 public class TutorPublicController {
 
     private final TutorService tutorService;
 
-    @PostMapping("/register")
-    public ResponseEntity<TutorDTO> registerTutor(@Valid @RequestBody TutorDTO tutorDTO) {
-        Tutor tutor = tutorService.createTutor(tutorDTO);
-        TutorDTO response = convertToDTO(tutor);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    @PostMapping
+    public ResponseEntity<TutorDTO> registerTutor(@Valid @RequestBody TutorDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(TutorService.convertToDTO(tutorService.createTutor(dto)));
+    }
+
+    @GetMapping
+    public List<TutorDTO> getAllTutors() {
+        return tutorService.getAllTutorsDTO();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TutorDTO> getTutorById(@PathVariable Long id) {
-        Tutor tutor = tutorService.getTutorById(id);
-        return ResponseEntity.ok(convertToDTO(tutor));
+    public TutorDTO getTutorById(@PathVariable Long id) {
+        return TutorService.convertToDTO(tutorService.getTutorById(id));
     }
 
     @GetMapping("/search/cpf/{cpf}")
-    public ResponseEntity<TutorDTO> getTutorByCpf(@PathVariable String cpf) {
-        Tutor tutor = tutorService.getTutorByCpf(cpf);
-        return ResponseEntity.ok(convertToDTO(tutor));
-    }
-
-    private TutorDTO convertToDTO(Tutor tutor) {
-        return TutorDTO.builder()
-                .id(tutor.getId())
-                .name(tutor.getName())
-                .cpf(tutor.getCpf())
-                .phone(tutor.getPhone())
-                .email(tutor.getEmail())
-                .build();
+    public TutorDTO getTutorByCpf(@PathVariable String cpf) {
+        return TutorService.convertToDTO(tutorService.getTutorByCpf(cpf));
     }
 }

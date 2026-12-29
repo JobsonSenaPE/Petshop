@@ -5,41 +5,55 @@ import com.petshop.domain.entity.ServiceRecord;
 import com.petshop.service.PaymentService;
 import com.petshop.service.ServiceRecordService;
 import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
+/** Employee-facing payment registration and history. */
 @RestController
-@RequestMapping("/public/payments")
+@RequestMapping("/api/employee/payments")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 public class PaymentPublicController {
 
     private final PaymentService paymentService;
     private final ServiceRecordService serviceRecordService;
 
-    @PostMapping("/process")
-    public ResponseEntity<PaymentResponseDTO> processPayment(@Valid @RequestBody PaymentDTO paymentDTO) {
-        ServiceRecord record = paymentService.processPayment(paymentDTO);
-        PaymentResponseDTO response = convertToDTO(record);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    @PostMapping
+    public ResponseEntity<PaymentResponseDTO> processPayment(
+            @Valid @RequestBody PaymentDTO paymentDTO,
+            Authentication authentication) {
+        ServiceRecord record = paymentService.processPayment(paymentDTO, authentication.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(convertToDTO(record));
     }
 
     @GetMapping("/tutor/{tutorId}/total-spent")
-    public ResponseEntity<TotalSpentDTO> getTotalSpentByTutor(@PathVariable Long tutorId) {
-        BigDecimal totalSpent = paymentService.calculateTotalSpentByTutor(tutorId);
-        boolean isVIP = paymentService.isTutorVIP(tutorId);
-        return ResponseEntity.ok(new TotalSpentDTO(totalSpent, isVIP));
+    public TotalSpentDTO getTotalSpentByTutor(@PathVariable Long tutorId) {
+        return new TotalSpentDTO(
+                paymentService.calculateTotalSpentByTutor(tutorId),
+                paymentService.isTutorVIP(tutorId));
     }
 
     @GetMapping("/tutor/{tutorId}/history")
-    public ResponseEntity<List<ServiceRecordDTO>> getPaymentHistoryByTutor(@PathVariable Long tutorId) {
-        List<ServiceRecord> records = serviceRecordService.getServiceHistoryByTutor(tutorId);
-        List<ServiceRecordDTO> dtos = records.stream().map(this::convertServiceRecordToDTO).toList();
-        return ResponseEntity.ok(dtos);
+    public List<ServiceRecordDTO> getPaymentHistoryByTutor(@PathVariable Long tutorId) {
+        return serviceRecordService.getServiceHistoryByTutor(tutorId).stream()
+                .map(this::convertServiceRecordToDTO)
+                .toList();
     }
 
     private PaymentResponseDTO convertToDTO(ServiceRecord record) {
@@ -54,31 +68,36 @@ public class PaymentPublicController {
                 .discountApplied(record.getDiscountApplied())
                 .cancellationFee(record.getCancellationFee())
                 .recordedAt(record.getRecordedAt())
+                .employeeUsername(record.getEmployeeId())
                 .build();
     }
 
     private ServiceRecordDTO convertServiceRecordToDTO(ServiceRecord record) {
         return ServiceRecordDTO.builder()
                 .id(record.getId())
+                .appointmentId(record.getAppointment().getId())
                 .animalName(record.getAnimal().getName())
                 .serviceType(record.getServiceType().getLabel())
                 .paymentMethod(record.getPaymentMethod().getLabel())
                 .amountPaid(record.getAmountPaid())
+                .discountApplied(record.getDiscountApplied())
+                .cancellationFee(record.getCancellationFee())
                 .recordedAt(record.getRecordedAt())
+                .employeeUsername(record.getEmployeeId())
                 .build();
     }
 
-    @lombok.Getter
-    @lombok.AllArgsConstructor
-    private static class TotalSpentDTO {
+    @Getter
+    @AllArgsConstructor
+    public static class TotalSpentDTO {
         private BigDecimal totalSpent;
-        private Boolean isVIP;
+        private Boolean vip;
     }
 
-    @lombok.Getter
-    @lombok.Builder
-    @lombok.AllArgsConstructor
-    private static class PaymentResponseDTO {
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    public static class PaymentResponseDTO {
         private Long id;
         private Long appointmentId;
         private String tutorName;
@@ -88,18 +107,23 @@ public class PaymentPublicController {
         private BigDecimal amountPaid;
         private BigDecimal discountApplied;
         private BigDecimal cancellationFee;
-        private java.time.LocalDateTime recordedAt;
+        private LocalDateTime recordedAt;
+        private String employeeUsername;
     }
 
-    @lombok.Getter
-    @lombok.Builder
-    @lombok.AllArgsConstructor
-    private static class ServiceRecordDTO {
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    public static class ServiceRecordDTO {
         private Long id;
+        private Long appointmentId;
         private String animalName;
         private String serviceType;
         private String paymentMethod;
         private BigDecimal amountPaid;
-        private java.time.LocalDateTime recordedAt;
+        private BigDecimal discountApplied;
+        private BigDecimal cancellationFee;
+        private LocalDateTime recordedAt;
+        private String employeeUsername;
     }
 }

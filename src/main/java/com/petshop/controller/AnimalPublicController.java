@@ -1,53 +1,50 @@
 package com.petshop.controller;
 
 import com.petshop.domain.dto.AnimalDTO;
-import com.petshop.domain.entity.Animal;
 import com.petshop.service.AnimalService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
+/** Employee-facing animal registration and lookup. */
 @RestController
-@RequestMapping("/public/animals")
+@RequestMapping("/api/employee/animals")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 public class AnimalPublicController {
 
     private final AnimalService animalService;
 
     @PostMapping
-    public ResponseEntity<AnimalDTO> createAnimal(@Valid @RequestBody AnimalDTO animalDTO) {
-        Animal animal = animalService.createAnimal(animalDTO);
-        return new ResponseEntity<>(convertToDTO(animal), HttpStatus.CREATED);
+    public ResponseEntity<AnimalDTO> createAnimal(@Valid @RequestBody AnimalDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(AnimalService.convertToDTO(animalService.createAnimal(dto)));
+    }
+
+    @GetMapping
+    public List<AnimalDTO> getAllAnimals() {
+        return animalService.getAllAnimalsDTO();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AnimalDTO> getAnimalById(@PathVariable Long id) {
-        Animal animal = animalService.getAnimalById(id);
-        return ResponseEntity.ok(convertToDTO(animal));
+    public AnimalDTO getAnimalById(@PathVariable Long id) {
+        return AnimalService.convertToDTO(animalService.getAnimalById(id));
     }
 
     @GetMapping("/tutor/{tutorId}")
-    public ResponseEntity<List<AnimalDTO>> getAnimalsByTutor(@PathVariable Long tutorId) {
-        List<Animal> animals = animalService.getAnimalsByTutor(tutorId);
-        List<AnimalDTO> dtos = animals.stream().map(this::convertToDTO).collect(Collectors.toList());
-        return ResponseEntity.ok(dtos);
-    }
-
-    private AnimalDTO convertToDTO(Animal animal) {
-        return AnimalDTO.builder()
-                .id(animal.getId())
-                .name(animal.getName())
-                .species(animal.getSpecies())
-                .breed(animal.getBreed())
-                .age(animal.getAge())
-                .weight(animal.getWeight())
-                .observations(animal.getObservations())
-                .tutorId(animal.getTutor().getId())
-                .build();
+    public List<AnimalDTO> getAnimalsByTutor(@PathVariable Long tutorId) {
+        return animalService.getAnimalsByTutor(tutorId).stream()
+                .map(AnimalService::convertToDTO)
+                .toList();
     }
 }

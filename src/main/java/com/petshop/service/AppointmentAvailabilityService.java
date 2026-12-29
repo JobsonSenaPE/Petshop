@@ -7,8 +7,12 @@ import com.petshop.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -18,70 +22,97 @@ public class AppointmentAvailabilityService {
 
     private final AppointmentRepository appointmentRepository;
 
-    private static final int BUSINESS_START_HOUR = 8;
-    private static final int BUSINESS_END_HOUR = 20;
-    private static final int LUNCH_START_HOUR = 12;
-    private static final int LUNCH_END_HOUR = 13;
-    private static final int APPOINTMENT_INTERVAL_HOURS = 2;
+    static final LocalTime BUSINESS_START = LocalTime.of(8, 0);
+    static final LocalTime BUSINESS_END = LocalTime.of(20, 0);
+    static final LocalTime LUNCH_START = LocalTime.of(12, 0);
+    static final LocalTime LUNCH_END = LocalTime.of(13, 0);
+    static final Duration APPOINTMENT_BLOCK = Duration.ofHours(2);
+    private static final List<AppointmentStatus> ACTIVE_STATUSES = List.of(
+            AppointmentStatus.SCHEDULED,
+            AppointmentStatus.CONFIRMED,
+            AppointmentStatus.IN_PROGRESS
+    );
 
     public void validateAppointmentDateTime(LocalDateTime dateTime, Long animalId) {
         validateBusinessHours(dateTime);
-        validateLunchBreak(dateTime);
-        validateIntervalBetweenAppointments(dateTime, animalId);
-    }
-
-    private void validateBusinessHours(LocalDateTime dateTime) {
-        LocalTime time = dateTime.toLocalTime();
-        if (time.getHour() < BUSINESS_START_HOUR || time.getHour() >= BUSINESS_END_HOUR) {
-            throw InvalidAppointmentException.businessHourViolation();
+        if (animalId != null) {
+            validateIntervalBetweenAppointments(dateTime, animalId);
         }
     }
 
-    private void validateLunchBreak(LocalDateTime dateTime) {
-        LocalTime time = dateTime.toLocalTime();
-        if (time.getHour() >= LUNCH_START_HOUR && time.getHour() < LUNCH_END_HOUR) {
+    private void validateBusinessHours(LocalDateTime dateTime) {
+        LocalTime start = dateTime.toLocalTime();
+        LocalTime end = start.plus(APPOINTMENT_BLOCK);
+        boolean outsideBusinessHours = start.isBefore(BUSINESS_START) || end.isAfter(BUSINESS_END);
+        boolean overlapsLunch = start.isBefore(LUNCH_END) && end.isAfter(LUNCH_START);
+        if (outsideBusinessHours || overlapsLunch) {
             throw InvalidAppointmentException.businessHourViolation();
         }
     }
 
     private void validateIntervalBetweenAppointments(LocalDateTime dateTime, Long animalId) {
-        LocalDateTime twoHoursBefore = dateTime.minusHours(APPOINTMENT_INTERVAL_HOURS);
-        LocalDateTime twoHoursAfter = dateTime.plusHours(APPOINTMENT_INTERVAL_HOURS);
-
-        List<Appointment> conflictingAppointments = appointmentRepository
-                .findByAnimalIdAndStatusIn(
-                        animalId,
-                        List.of(AppointmentStatus.SCHEDULED, AppointmentStatus.CONFIRMED, AppointmentStatus.IN_PROGRESS)
-                );
-
-        for (Appointment apt : conflictingAppointments) {
-            LocalDateTime aptTime = apt.getScheduledDateTime();
-            if (aptTime.isAfter(twoHoursBefore) && aptTime.isBefore(twoHoursAfter)) {
+        LocalDateTime twoHoursBefore = dateTime.minus(APPOINTMENT_BLOCK);
+        LocalDateTime twoHoursAfter = dateTime.plus(APPOINTMENT_BLOCK);
+        List<Appointment> existing = appointmentRepository.findByAnimalIdAndStatusIn(animalId, ACTIVE_STATUSES);
+        for (Appointment appointment : existing) {
+            LocalDateTime existingTime = appointment.getScheduledDateTime();
+            if (existingTime.isAfter(twoHoursBefore) && existingTime.isBefore(twoHoursAfter)) {
                 throw InvalidAppointmentException.twoHourIntervalViolation(dateTime);
             }
         }
     }
 
-    public List<Appointment> getAvailableSlots(LocalDateTime startDateTime, LocalDateTime endDateTime) {
-        return appointmentRepository.findAvailableSlots(startDateTime, endDateTime);
+    public List<LocalDateTime> generateAvailableSlots(LocalDateTime from, LocalDateTime to) {
+        return generateAvailableSlots(from, to, null);
     }
 
-    public List<LocalDateTime> generateAvailableSlots(LocalDateTime from, LocalDateTime to) {
-        List<LocalDateTime> slots = new java.util.ArrayList<>();
-        LocalDateTime current = from.withHour(BUSINESS_START_HOUR).withMinute(0).withSecond(0);
-
-        while (current.isBefore(to)) {
-            if (!isLunchTime(current) && current.isBefore(current.withHour(BUSINESS_END_HOUR))) {
-                slots.add(current);
-            }
-            current = current.plusHours(APPOINTMENT_INTERVAL_HOURS);
+    public List<LocalDateTime> generateAvailableSlots(LocalDateTime from, LocalDateTime to, Long animalId) {
+        if (from == null || to == null || !to.isAfter(from)) {
+            throw new IllegalArgumentException("O período de consulta deve ter início anterior ao fim.");
+        }
+        if (Duration.between(from, to).toDays() > 31) {
+            throw new IllegalArgumentException("Consulte no máximo 31 dias por vez.");
         }
 
+        LocalDateTime earliest = LocalDateTime.now();
+        List<LocalDateTime> slots = new ArrayList<>();
+        LocalDate day = from.toLocalDate();
+        while (!day.isAfter(to.toLocalDate())) {
+            LocalDateTime candidate = LocalDateTime.of(day, BUSINESS_START);
+            LocalDateTime lastStart = LocalDateTime.of(day, BUSINESS_END).minus(APPOINTMENT_BLOCK);
+            while (!candidate.isAfter(lastStart)) {
+                if (!candidate.isBefore(from)
+                        && candidate.isBefore(to)
+                        && candidate.isAfter(earliest)
+                        && isWithinBusinessBlock(candidate)
+                        && !hasAnimalConflict(candidate, animalId)) {
+                    slots.add(candidate);
+                }
+                candidate = candidate.plusMinutes(30);
+            }
+            day = day.plusDays(1);
+        }
         return slots;
     }
 
-    private boolean isLunchTime(LocalDateTime dateTime) {
-        LocalTime time = dateTime.toLocalTime();
-        return time.getHour() >= LUNCH_START_HOUR && time.getHour() < LUNCH_END_HOUR;
+    private boolean isWithinBusinessBlock(LocalDateTime dateTime) {
+        try {
+            validateBusinessHours(dateTime);
+            return true;
+        } catch (InvalidAppointmentException ex) {
+            return false;
+        }
+    }
+
+    private boolean hasAnimalConflict(LocalDateTime candidate, Long animalId) {
+        if (animalId == null) {
+            return false;
+        }
+        try {
+            validateIntervalBetweenAppointments(candidate, animalId);
+            return false;
+        } catch (InvalidAppointmentException ex) {
+            return true;
+        }
     }
 }

@@ -1,33 +1,64 @@
 spring:
   application:
     name: petshop-system
-
-  datasource:
-    url: jdbc:h2:mem:petshopdb
-    driverClassName: org.h2.Driver
-    username: sa
-    password:
-
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-
+  profiles:
+    default: dev
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
+    open-in-view: false
     properties:
       hibernate:
-        format_sql: true
-        show_sql: false
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
 
 server:
-  port: 8080
-  servlet:
-    context-path: /api
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+petshop:
+  cors:
+    allowed-origins: ${PETSHOP_CORS_ALLOWED_ORIGINS:}
+  bootstrap:
+    admin-username: ${PETSHOP_ADMIN_USERNAME:admin}
+    admin-email: ${PETSHOP_ADMIN_EMAIL:admin@petshop.local}
+    admin-password: ${PETSHOP_ADMIN_PASSWORD:}
+    admin-full-name: ${PETSHOP_ADMIN_FULL_NAME:Administrador}
+  seed:
+    sample-data: ${PETSHOP_SEED_SAMPLE_DATA:false}
 
 logging:
   level:
     root: INFO
-    com.petshop: DEBUG
+    com.petshop: INFO

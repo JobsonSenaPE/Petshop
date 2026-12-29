@@ -1,131 +1,124 @@
 package com.petshop.config;
 
+import com.petshop.domain.entity.Animal;
 import com.petshop.domain.entity.Employee;
 import com.petshop.domain.entity.Tutor;
-import com.petshop.domain.entity.Animal;
+import com.petshop.domain.enums.EmployeeRole;
 import com.petshop.domain.enums.Species;
+import com.petshop.repository.AnimalRepository;
 import com.petshop.repository.EmployeeRepository;
 import com.petshop.repository.TutorRepository;
-import com.petshop.repository.AnimalRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Configuration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.util.Locale;
 
-@Configuration
+/**
+ * Creates the first administrator only from environment-provided configuration.
+ * No default password or sample employee is created.
+ */
+@Component
 @RequiredArgsConstructor
-public class DataLoader implements CommandLineRunner {
+public class DataLoader implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DataLoader.class);
 
     private final EmployeeRepository employeeRepository;
     private final TutorRepository tutorRepository;
     private final AnimalRepository animalRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Override
-    public void run(String... args) throws Exception {
-        if (employeeRepository.count() == 0) {
-            createDefaultEmployees();
-        }
+    @Value("${petshop.bootstrap.admin-username:admin}")
+    private String adminUsername;
 
-        if (tutorRepository.count() == 0) {
+    @Value("${petshop.bootstrap.admin-email:admin@petshop.local}")
+    private String adminEmail;
+
+    @Value("${petshop.bootstrap.admin-password:}")
+    private String adminPassword;
+
+    @Value("${petshop.bootstrap.admin-full-name:Administrador}")
+    private String adminFullName;
+
+    @Value("${petshop.seed.sample-data:false}")
+    private boolean seedSampleData;
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        createBootstrapAdminIfConfigured();
+        if (seedSampleData && tutorRepository.count() == 0) {
             createSampleTutorsAndAnimals();
         }
     }
 
-    private void createDefaultEmployees() {
-        Employee bathEmployee = Employee.builder()
-                .username("banho_user")
-                .email("banho@petshop.com")
-                .password(passwordEncoder.encode("senha123"))
-                .fullName("João - Setor de Banho")
-                .department("BANHO")
-                .enabled(true)
-                .accountNonLocked(true)
-                .credentialsNonExpired(true)
-                .accountNonExpired(true)
-                .build();
-
-        Employee groomingEmployee = Employee.builder()
-                .username("tosa_user")
-                .email("tosa@petshop.com")
-                .password(passwordEncoder.encode("senha123"))
-                .fullName("Maria - Setor de Tosa")
-                .department("TOSA")
-                .enabled(true)
-                .accountNonLocked(true)
-                .credentialsNonExpired(true)
-                .accountNonExpired(true)
-                .build();
-
-        Employee vetEmployee = Employee.builder()
-                .username("vet_user")
-                .email("vet@petshop.com")
-                .password(passwordEncoder.encode("senha123"))
-                .fullName("Dr. Carlos - Veterinário")
-                .department("VETERINÁRIO")
-                .enabled(true)
-                .accountNonLocked(true)
-                .credentialsNonExpired(true)
-                .accountNonExpired(true)
-                .build();
-
-        Employee adminEmployee = Employee.builder()
-                .username("admin")
-                .email("admin@petshop.com")
-                .password(passwordEncoder.encode("admin123"))
-                .fullName("Administrador")
+    private void createBootstrapAdminIfConfigured() {
+        String username = adminUsername == null ? "admin" : adminUsername.trim().toLowerCase(Locale.ROOT);
+        if (employeeRepository.existsByUsername(username)) {
+            return;
+        }
+        if (adminPassword == null || adminPassword.isBlank()) {
+            if (employeeRepository.count() == 0) {
+                log.warn("Nenhum funcionário cadastrado. Defina PETSHOP_ADMIN_PASSWORD e reinicie para criar o administrador inicial.");
+            }
+            return;
+        }
+        if (adminPassword.length() < 8) {
+            throw new IllegalStateException("PETSHOP_ADMIN_PASSWORD deve ter pelo menos 8 caracteres.");
+        }
+        Employee admin = Employee.builder()
+                .username(username)
+                .email(adminEmail.trim().toLowerCase(Locale.ROOT))
+                .password(passwordEncoder.encode(adminPassword))
+                .fullName(adminFullName.trim())
                 .department("ADMIN")
+                .role(EmployeeRole.ADMIN)
                 .enabled(true)
                 .accountNonLocked(true)
                 .credentialsNonExpired(true)
                 .accountNonExpired(true)
                 .build();
-
-        employeeRepository.save(bathEmployee);
-        employeeRepository.save(groomingEmployee);
-        employeeRepository.save(vetEmployee);
-        employeeRepository.save(adminEmployee);
+        employeeRepository.save(admin);
+        log.info("Administrador inicial '{}' criado a partir da configuração de ambiente.", username);
     }
 
     private void createSampleTutorsAndAnimals() {
-        Tutor tutor1 = Tutor.builder()
+        Tutor tutor1 = tutorRepository.save(Tutor.builder()
                 .name("Ana Silva")
-                .cpf("12345678901")
-                .phone("11999999999")
-                .email("ana@email.com")
-                .build();
-
-        Tutor tutor2 = Tutor.builder()
+                .cpf("52998224725")
+                .phone("81999999999")
+                .email("ana@example.com")
+                .build());
+        Tutor tutor2 = tutorRepository.save(Tutor.builder()
                 .name("Bruno Costa")
-                .cpf("98765432100")
-                .phone("11988888888")
-                .email("bruno@email.com")
-                .build();
+                .cpf("11144477735")
+                .phone("81988888888")
+                .email("bruno@example.com")
+                .build());
 
-        tutorRepository.save(tutor1);
-        tutorRepository.save(tutor2);
-
-        Animal animal1 = Animal.builder()
+        animalRepository.save(Animal.builder()
                 .name("Rex")
                 .species(Species.DOG)
                 .breed("Vira-lata")
                 .age(4)
                 .weight(12.5)
                 .tutor(tutor1)
-                .build();
-
-        Animal animal2 = Animal.builder()
+                .build());
+        animalRepository.save(Animal.builder()
                 .name("Mimi")
                 .species(Species.CAT)
                 .breed("Siamês")
                 .age(2)
                 .weight(4.2)
                 .tutor(tutor2)
-                .build();
-
-        animalRepository.save(animal1);
-        animalRepository.save(animal2);
+                .build());
+        log.info("Dados de exemplo criados porque PETSHOP_SEED_SAMPLE_DATA=true.");
     }
 }

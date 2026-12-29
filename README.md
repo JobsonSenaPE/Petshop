@@ -1,164 +1,170 @@
-# Petshop API
+# Petshop — Sistema de Gestão
 
-API REST para gestão de pequenos pet shops, desenvolvida em Java com Spring Boot. O sistema organiza o fluxo principal de atendimento: cadastro de tutores e animais, agendamento de serviços, controle da agenda por departamento, registro de pagamentos e histórico de gastos do tutor.
+[![CI](https://github.com/JobsonSenaPE/Petshop/actions/workflows/ci.yml/badge.svg)](https://github.com/JobsonSenaPE/Petshop/actions/workflows/ci.yml)
 
-> Projeto de portfólio em evolução, criado para praticar desenvolvimento backend com Java, Spring, persistência relacional, regras de negócio e segurança.
+Aplicação web para a equipe de um pequeno pet shop gerenciar tutores, animais, agenda de serviços e pagamentos. O sistema roda em um único serviço Spring Boot, com interface no navegador, API REST documentada e banco PostgreSQL persistente via Docker Compose.
 
-## Funcionalidades
+## O que já funciona
 
-- Cadastro e consulta de tutores, com validação de CPF e e-mail únicos.
-- Cadastro e consulta de animais vinculados a um tutor.
-- Catálogo de serviços com preços e departamentos:
-  - banho;
-  - tosa;
-  - atendimento veterinário;
-  - combinações de banho, tosa e veterinário.
-- Agendamento de serviços para um animal, com validação de vínculo entre animal e tutor.
-- Consulta de horários disponíveis.
-- Regras de disponibilidade:
-  - atendimento das 8h às 20h;
-  - pausa para almoço das 12h às 13h;
-  - intervalos de 2 horas para evitar conflitos do mesmo animal.
-- Cancelamento de agendamento, com regra de taxa para cancelamentos próximos ao horário marcado.
-- Área do funcionário para consultar tutores, animais e agenda por departamento e data.
-- Início e conclusão de atendimentos pelo funcionário.
-- Registro de pagamento com desconto ou taxa de cancelamento, quando aplicável.
-- Histórico de atendimentos/pagamentos e total gasto por tutor.
-- Tratamento centralizado de erros com exceções próprias do domínio.
+- Login da equipe com perfis **Administrador** e **Funcionário** (HTTP Basic + BCrypt).
+- Cadastro e consulta de tutores, com normalização e validação de CPF, telefone e email.
+- Cadastro e consulta de animais vinculados ao tutor.
+- Catálogo de serviços: banho, tosa, consulta veterinária e combos, com preço e departamento.
+- Agendamento em blocos de 2 horas, das 8h às 20h, com pausa das 12h às 13h e proteção contra conflito do mesmo animal.
+- Agenda por data e departamento: confirmar, iniciar, concluir e cancelar atendimentos.
+- Cancelamento com taxa de 50% quando feito a menos de 2 horas do horário marcado.
+- Pagamento calculado pelo servidor a partir do preço do serviço, com desconto validado e proteção contra pagamento duplicado.
+- Histórico de pagamentos e total gasto por tutor.
+- Administração de funcionários: criar, ativar/desativar e redefinir senha.
+- Interface web responsiva servida pela própria aplicação.
+- Swagger/OpenAPI, health check do Actuator, migrações Flyway e testes unitários + integração.
 
-## Tecnologias
+## Como usar com Docker (recomendado)
 
-- Java 17
-- Spring Boot 3.2
-- Spring Web
-- Spring Data JPA
-- Spring Security
-- Bean Validation
-- H2 Database (ambiente de desenvolvimento)
-- Maven
-- Lombok
-
-## Arquitetura
-
-O projeto segue uma organização em camadas:
-
-```text
-src/main/java/com/petshop
-├── config       # segurança e carga inicial de dados de desenvolvimento
-├── controller   # endpoints REST públicos e da área do funcionário
-├── domain
-│   ├── dto      # objetos de entrada e saída da API
-│   ├── entity   # entidades JPA
-│   └── enum     # tipos de serviço, status, espécies e formas de pagamento
-├── exception    # exceções de domínio e tratamento global de erros
-├── repository   # acesso a dados com Spring Data JPA
-└── service      # regras de negócio
-```
-
-As principais entidades são `Tutor`, `Animal`, `Appointment`, `ServiceRecord` e `Employee`.
-
-## Como executar
-
-### Pré-requisitos
-
-- JDK 17
-- Maven
-
-### Executando a aplicação
+Pré-requisito: Docker com Compose.
 
 ```bash
 git clone https://github.com/JobsonSenaPE/Petshop.git
 cd Petshop
-mvn spring-boot:run
+cp .env.example .env
 ```
 
-A API sobe, por padrão, em:
-
-```text
-http://localhost:8080/api
-```
-
-Também é possível gerar o pacote e executar o arquivo JAR:
+Edite o `.env` e troque **todas** as senhas de exemplo. Depois:
 
 ```bash
-mvn clean package
-java -jar target/petshop-system-1.0.0.jar
+docker compose up --build -d
+docker compose ps
 ```
 
-## Banco de dados
+Abra:
 
-Em desenvolvimento, a aplicação usa H2 em memória. Os dados são recriados a cada inicialização e não permanecem após o encerramento da aplicação.
+- Interface: <http://localhost:8080>
+- Swagger: <http://localhost:8080/swagger-ui.html>
+- Health check: <http://localhost:8080/actuator/health>
 
-O console do H2 fica disponível em ambiente local para inspeção durante o desenvolvimento. Essa configuração não deve ser usada em produção.
+O primeiro administrador é criado a partir de `PETSHOP_ADMIN_USERNAME` e `PETSHOP_ADMIN_PASSWORD` do `.env`. Não existe senha padrão no código. Depois do primeiro acesso, crie os demais funcionários pela aba **Funcionários**.
 
-## Segurança
+Para parar sem apagar os dados:
 
-Os endpoints públicos ficam em `/api/public/**`. Os endpoints da área do funcionário ficam em `/api/employee/**` e exigem autenticação HTTP Basic com o perfil `EMPLOYEE`.
+```bash
+docker compose down
+```
 
-As senhas são armazenadas com BCrypt. Para desenvolvimento, a aplicação carrega funcionários e dados de exemplo automaticamente; essas credenciais de exemplo não devem ser utilizadas fora do ambiente local.
+Os dados ficam no volume `petshop-db`. Só use `docker compose down -v` se quiser apagar o banco local de propósito.
+
+## Como rodar para desenvolvimento
+
+Pré-requisito: JDK 17. O projeto inclui Maven Wrapper; no Linux/macOS, se o arquivo perder a permissão de execução ao ser baixado, rode `chmod +x mvnw` uma vez.
+
+```bash
+export PETSHOP_ADMIN_PASSWORD='defina-uma-senha-local'
+./mvnw spring-boot:run
+```
+
+O perfil padrão `dev` usa H2 em arquivo (`./data/petshopdb`), então os dados locais permanecem entre reinícios. A interface fica em <http://localhost:8080>.
+
+Dados fictícios de demonstração são opcionais e só são criados se você pedir explicitamente:
+
+```bash
+PETSHOP_SEED_SAMPLE_DATA=true ./mvnw spring-boot:run
+```
+
+## Testes
+
+```bash
+./mvnw test
+```
+
+A suíte cobre regras de disponibilidade, agendamento/cancelamento, cadastro de tutor, pagamento e um fluxo de integração da API com autenticação, cadastro, agendamento, atendimento e pagamento. A CI do GitHub Actions executa os testes a cada push e pull request para `master`.
+
+## Arquitetura
+
+```text
+src/main/java/com/petshop
+├── config       # segurança, OpenAPI e administrador inicial via ambiente
+├── controller   # API pública (catálogo), área do funcionário e administração
+├── domain
+│   ├── dto      # entrada/saída da API
+│   ├── entity   # entidades JPA
+│   └── enum     # serviços, status, espécies, pagamento e perfis
+├── exception    # erros de domínio e tratamento global
+├── repository   # Spring Data JPA
+└── service      # regras de negócio
+
+src/main/resources
+├── db/migration # schema versionado com Flyway
+└── static       # interface web (HTML, CSS e JavaScript)
+```
+
+Principais tecnologias: Java 17, Spring Boot 3.5, Spring Web, Spring Data JPA, Spring Security, Bean Validation, Flyway, PostgreSQL, H2 (desenvolvimento/testes), springdoc-openapi, JUnit 5 e Mockito.
+
+## Segurança e privacidade
+
+- Apenas o catálogo de serviços e a consulta genérica de horários são públicos.
+- Tutores, animais, agenda, pagamentos e histórico exigem login da equipe.
+- Atualização/exclusão de cadastros e gestão de funcionários exigem perfil administrador.
+- Senhas são armazenadas com BCrypt; nenhuma credencial de exemplo é criada automaticamente.
+- O valor do pagamento é calculado no servidor; o cliente informa apenas forma de pagamento e desconto.
+- Cadastros com histórico de agendamentos não podem ser excluídos, preservando o registro operacional.
+- Em produção, sirva a aplicação atrás de HTTPS e mantenha o `.env` fora do Git.
 
 ## Principais endpoints
 
-### Área pública
+### Públicos
 
 | Método | Endpoint | Descrição |
 |---|---|---|
-| `POST` | `/api/public/tutors/register` | Cadastra um tutor |
-| `GET` | `/api/public/tutors/{id}` | Consulta um tutor |
-| `GET` | `/api/public/tutors/search/cpf/{cpf}` | Busca um tutor pelo CPF |
-| `POST` | `/api/public/animals` | Cadastra um animal |
-| `GET` | `/api/public/animals/{id}` | Consulta um animal |
-| `GET` | `/api/public/animals/tutor/{tutorId}` | Lista os animais de um tutor |
-| `GET` | `/api/public/appointments/services` | Lista serviços e preços |
-| `POST` | `/api/public/appointments/schedule` | Agenda um serviço |
-| `GET` | `/api/public/appointments/{appointmentId}` | Consulta um agendamento |
-| `GET` | `/api/public/appointments/tutor/{tutorId}` | Lista agendamentos de um tutor |
-| `POST` | `/api/public/appointments/{appointmentId}/cancel` | Cancela um agendamento |
-| `GET` | `/api/public/appointments/available-slots?from={inicio}&to={fim}` | Consulta horários disponíveis |
-| `POST` | `/api/public/payments/process` | Registra um pagamento |
-| `GET` | `/api/public/payments/tutor/{tutorId}/total-spent` | Consulta o total gasto por um tutor |
-| `GET` | `/api/public/payments/tutor/{tutorId}/history` | Consulta o histórico de um tutor |
+| `GET` | `/api/public/services` | Serviços, preços e departamentos |
+| `GET` | `/api/public/available-slots?from=...&to=...` | Horários possíveis no período |
 
-Exemplo rápido para listar os serviços:
-
-```bash
-curl http://localhost:8080/api/public/appointments/services
-```
-
-### Área do funcionário
-
-Estes endpoints exigem autenticação:
+### Equipe autenticada
 
 | Método | Endpoint | Descrição |
 |---|---|---|
-| `GET` | `/api/employee/admin/tutors` | Lista tutores |
-| `GET` | `/api/employee/admin/tutors/{id}` | Consulta um tutor |
-| `PUT` | `/api/employee/admin/tutors/{id}` | Atualiza um tutor |
-| `DELETE` | `/api/employee/admin/tutors/{id}` | Remove um tutor |
-| `GET` | `/api/employee/admin/animals` | Lista animais |
-| `GET` | `/api/employee/admin/animals/{id}` | Consulta um animal |
-| `PUT` | `/api/employee/admin/animals/{id}` | Atualiza um animal |
-| `DELETE` | `/api/employee/admin/animals/{id}` | Remove um animal |
-| `GET` | `/api/employee/admin/tutors/{tutorId}/animals` | Lista animais de um tutor |
-| `GET` | `/api/employee/appointments/today/department/{department}` | Agenda do dia por departamento |
-| `GET` | `/api/employee/appointments/date/{date}/department/{department}` | Agenda de uma data por departamento |
-| `GET` | `/api/employee/appointments/departments` | Lista departamentos |
-| `PUT` | `/api/employee/appointments/{appointmentId}/start` | Inicia um atendimento |
-| `PUT` | `/api/employee/appointments/{appointmentId}/complete` | Conclui um atendimento |
+| `GET` | `/api/employee/auth/me` | Usuário autenticado |
+| `POST` / `GET` | `/api/employee/tutors` | Cadastrar e listar tutores |
+| `POST` / `GET` | `/api/employee/animals` | Cadastrar e listar animais |
+| `POST` | `/api/employee/appointments` | Agendar atendimento |
+| `GET` | `/api/employee/appointments/date/{data}` | Agenda do dia |
+| `PUT` | `/api/employee/appointments/{id}/confirm` | Confirmar |
+| `PUT` | `/api/employee/appointments/{id}/start` | Iniciar |
+| `PUT` | `/api/employee/appointments/{id}/complete` | Concluir |
+| `POST` | `/api/employee/appointments/{id}/cancel` | Cancelar |
+| `POST` | `/api/employee/payments` | Registrar pagamento |
+| `GET` | `/api/employee/payments/tutor/{id}/history` | Histórico do tutor |
 
-Uma coleção do Postman está disponível em `src/Petshop.postman_collection.json`.
+### Administrador
 
-## Status e próximos passos
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `PUT` / `DELETE` | `/api/admin/tutors/{id}` | Atualizar/excluir tutor sem histórico |
+| `PUT` / `DELETE` | `/api/admin/animals/{id}` | Atualizar/excluir animal sem histórico |
+| `GET` / `POST` | `/api/admin/employees` | Listar/criar funcionários |
+| `PUT` | `/api/admin/employees/{id}` | Atualizar funcionário |
+| `PUT` | `/api/admin/employees/{id}/password` | Redefinir senha |
 
-O projeto está funcional como estudo de backend, mas ainda não está pronto para produção. Os próximos passos planejados são:
+A documentação completa e interativa fica no Swagger da aplicação.
 
-- adicionar testes automatizados com JUnit e Mockito;
-- migrar o banco de desenvolvimento para PostgreSQL com Docker Compose;
-- documentar a API com Swagger/OpenAPI;
-- adicionar integração contínua com GitHub Actions;
-- revisar a configuração de segurança para um ambiente de produção;
-- publicar uma demonstração acessível.
+## Configuração
+
+| Variável | Uso |
+|---|---|
+| `POSTGRES_PASSWORD` | Senha do PostgreSQL no Compose |
+| `PETSHOP_ADMIN_USERNAME` | Usuário do administrador inicial |
+| `PETSHOP_ADMIN_PASSWORD` | Senha do administrador inicial |
+| `PETSHOP_ADMIN_EMAIL` | Email do administrador inicial |
+| `PETSHOP_SEED_SAMPLE_DATA` | `true` apenas para demonstração com dados fictícios |
+| `PETSHOP_API_DOCS_ENABLED` | Liga/desliga Swagger em produção |
+| `PETSHOP_CORS_ALLOWED_ORIGINS` | Origens permitidas, separadas por vírgula, se houver frontend externo |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Conexão PostgreSQL fora do Compose |
+
+## Limitações atuais
+
+- É um sistema interno da equipe; ainda não há conta de cliente nem agendamento self-service com login do tutor.
+- A agenda controla conflito por animal e bloco de horário, mas ainda não modela capacidade simultânea por funcionário/departamento.
+- Pagamento é registro operacional (dinheiro, PIX ou cartão), sem integração com gateway de cobrança.
+- Não há lembretes automáticos por WhatsApp/email.
 
 ## Autor
 
-Desenvolvido por [Jobson Sena](https://github.com/JobsonSenaPE), profissional em transição para a área de tecnologia, com foco em desenvolvimento Java.
+Desenvolvido por [Jobson Sena](https://github.com/JobsonSenaPE), profissional em transição para tecnologia, com foco em desenvolvimento Java.

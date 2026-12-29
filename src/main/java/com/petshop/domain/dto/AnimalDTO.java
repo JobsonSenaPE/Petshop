@@ -28,9 +28,10 @@ public class AnimalDTO {
     @Max(value = 50, message = "Idade máxima deve ser 50 anos")
     private Integer age;
 
-    @Min(value = 0, message = "Peso não pode ser negativo")
+    @Positive(message = "Peso deve ser positivo")
     private Double weight;
 
+    @Size(max = 500, message = "Observações devem ter no máximo 500 caracteres")
     private String observations;
 
     @NotNull(message = "ID do tutor é obrigatório")

@@ -57,6 +57,24 @@ class AppointmentAvailabilityServiceTest {
     }
 
     @Test
+    void shouldRejectAppointmentThatOverlapsLunchBreak() {
+        LocalDateTime dateTime = LocalDateTime.of(2026, 1, 10, 11, 0);
+
+        assertThrows(InvalidAppointmentException.class,
+                () -> availabilityService.validateAppointmentDateTime(dateTime, 1L));
+        verifyNoInteractions(appointmentRepository);
+    }
+
+    @Test
+    void shouldRejectAppointmentThatEndsAfterBusinessHours() {
+        LocalDateTime dateTime = LocalDateTime.of(2026, 1, 10, 18, 1);
+
+        assertThrows(InvalidAppointmentException.class,
+                () -> availabilityService.validateAppointmentDateTime(dateTime, 1L));
+        verifyNoInteractions(appointmentRepository);
+    }
+
+    @Test
     void shouldRejectAppointmentWithinTwoHoursOfExistingOneForSameAnimal() {
         LocalDateTime requested = LocalDateTime.of(2026, 1, 10, 15, 0);
         Appointment existing = Appointment.builder()
